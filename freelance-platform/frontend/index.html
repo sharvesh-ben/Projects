@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreelanceHub — Freelancer-Client Collaboration Platform</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤝</text></svg>">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-glass py-3">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+      <span class="brand-logo">FH</span>
+      <span class="brand-name">FreelanceHub</span>
+    </a>
+    <div class="d-flex gap-2">
+      <button class="btn btn-soft" onclick="openAuth('login')">Log In</button>
+      <button class="btn btn-primary" onclick="openAuth('register')">Get Started</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero py-5">
+  <div class="container py-5 position-relative">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="hero-badge mb-3"><i class="fa-solid fa-shield-halved"></i> Escrow-protected payments</span>
+        <h1 class="display-4 fw-bold mt-3 mb-3">Freelance work, <br>without the chaos.</h1>
+        <p class="fs-5" style="color:rgba(255,255,255,.88)">Post projects, hire vetted freelancers, track milestones, and release payments only when work is approved — all in one place. No more scattered emails or payment disputes.</p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <button class="btn btn-light btn-lg fw-bold" onclick="openAuth('register')"><i class="fa-solid fa-user-tie me-2"></i>I'm hiring</button>
+          <button class="btn btn-outline-light btn-lg fw-bold" onclick="openAuth('register')"><i class="fa-solid fa-laptop-code me-2"></i>I'm a freelancer</button>
+        </div>
+        <div class="row mt-5 g-3">
+          <div class="col-4"><div class="stat-pill text-center"><div class="fw-bold fs-4">Escrow</div><div class="small" style="color:rgba(255,255,255,.75)">Secured funds</div></div></div>
+          <div class="col-4"><div class="stat-pill text-center"><div class="fw-bold fs-4">Milestones</div><div class="small" style="color:rgba(255,255,255,.75)">Tracked work</div></div></div>
+          <div class="col-4"><div class="stat-pill text-center"><div class="fw-bold fs-4">Ratings</div><div class="small" style="color:rgba(255,255,255,.75)">Verified trust</div></div></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div id="authCard" class="card-glass p-4 p-md-5" style="border-radius:22px;">
+          <!-- Auth forms injected here -->
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- FEATURES -->
+<section class="container py-5 my-4">
+  <div class="text-center mb-5">
+    <h2 class="section-title d-inline">Everything a project needs, <span class="text-grad">end to end</span></h2>
+    <p class="text-secondary mt-2">Built to remove the friction between clients and freelancers.</p>
+  </div>
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card-glass p-4 h-100">
+        <div class="kpi-icon mb-3" style="background:var(--gradient-1);"><i class="fa-solid fa-file-contract"></i></div>
+        <h5>Post & Bid</h5>
+        <p class="text-secondary small mb-0">Clients post detailed briefs; freelancers submit proposals with rate, timeline, and a cover letter.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card-glass p-4 h-100">
+        <div class="kpi-icon mb-3" style="background:var(--gradient-2);"><i class="fa-solid fa-flag-checkered"></i></div>
+        <h5>Milestone Tracking</h5>
+        <p class="text-secondary small mb-0">Break work into milestones with deliverables, uploads, and an approval workflow.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card-glass p-4 h-100">
+        <div class="kpi-icon mb-3" style="background:linear-gradient(135deg,#10b981,#059669);"><i class="fa-solid fa-lock"></i></div>
+        <h5>Escrow Payments</h5>
+        <p class="text-secondary small mb-0">Funds are held in escrow and released only after the client approves the milestone.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card-glass p-4 h-100">
+        <div class="kpi-icon mb-3" style="background:linear-gradient(135deg,#06b6d4,#0891b2);"><i class="fa-solid fa-comments"></i></div>
+        <h5>Built-in Messaging</h5>
+        <p class="text-secondary small mb-0">Keep all project conversations and notifications in one thread, per contact.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card-glass p-4 h-100">
+        <div class="kpi-icon mb-3" style="background:linear-gradient(135deg,#f59e0b,#d97706);"><i class="fa-solid fa-star"></i></div>
+        <h5>Ratings & Reviews</h5>
+        <p class="text-secondary small mb-0">Build credibility with verified reviews after every completed project.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card-glass p-4 h-100">
+        <div class="kpi-icon mb-3" style="background:linear-gradient(135deg,#4f46e5,#4338ca);"><i class="fa-solid fa-gavel"></i></div>
+        <h5>Admin Moderation</h5>
+        <p class="text-secondary small mb-0">Admins verify credibility, resolve disputes, and monitor platform health.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="py-4 border-top text-center text-secondary small">
+  &copy; 2026 FreelanceHub — Mini Project | Freelancer-Client Project Collaboration Platform
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+if(getToken()){ window.location.href = redirectForRole(getUser().role); }
+
+let mode = 'register';
+let selectedRole = 'client';
+
+function openAuth(m){
+  mode = m;
+  renderAuth();
+  document.getElementById('authCard').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+function renderAuth(){
+  const el = document.getElementById('authCard');
+  if(mode === 'login'){
+    el.innerHTML = `
+      <h3 class="fw-bold mb-1">Welcome back</h3>
+      <p class="text-secondary small mb-4">Log in to your FreelanceHub account</p>
+      <form id="loginForm">
+        <div class="mb-3"><label class="form-label small fw-semibold">Email</label>
+          <input type="email" class="form-control" name="email" required placeholder="you@example.com"></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Password</label>
+          <input type="password" class="form-control" name="password" required placeholder="••••••••"></div>
+        <button class="btn btn-primary w-100 mt-2" type="submit">Log In <i class="fa-solid fa-arrow-right ms-1"></i></button>
+      </form>
+      <p class="text-center small mt-3 mb-0">New here? <a href="#" onclick="openAuth('register');return false;">Create an account</a></p>
+      <div class="alert alert-light border small mt-3 mb-0"><strong>Demo logins</strong> (password: <code>password123</code>)<br>
+        client@demo.com · freelancer@demo.com · admin@demo.com</div>
+    `;
+    document.getElementById('loginForm').addEventListener('submit', handleLogin);
+  } else {
+    el.innerHTML = `
+      <h3 class="fw-bold mb-1">Create your account</h3>
+      <p class="text-secondary small mb-3">Join as a client or freelancer — takes under a minute</p>
+      <div class="row g-2 role-select mb-3">
+        <div class="col-6"><div class="role-btn ${selectedRole==='client'?'active':''}" data-role="client" onclick="pickRole('client')">
+          <i class="fa-solid fa-user-tie fs-4 mb-1 d-block"></i><div class="fw-semibold small">I'm hiring</div></div></div>
+        <div class="col-6"><div class="role-btn ${selectedRole==='freelancer'?'active':''}" data-role="freelancer" onclick="pickRole('freelancer')">
+          <i class="fa-solid fa-laptop-code fs-4 mb-1 d-block"></i><div class="fw-semibold small">I'm a freelancer</div></div></div>
+      </div>
+      <form id="registerForm">
+        <div class="mb-2"><input class="form-control" name="name" required placeholder="Full name"></div>
+        <div class="mb-2"><input type="email" class="form-control" name="email" required placeholder="Email address"></div>
+        <div class="mb-2"><input type="password" class="form-control" name="password" required minlength="6" placeholder="Password (min 6 characters)"></div>
+        <button class="btn btn-primary w-100 mt-2" type="submit">Create Account <i class="fa-solid fa-arrow-right ms-1"></i></button>
+      </form>
+      <p class="text-center small mt-3 mb-0">Already have an account? <a href="#" onclick="openAuth('login');return false;">Log in</a></p>
+    `;
+    document.getElementById('registerForm').addEventListener('submit', handleRegister);
+  }
+}
+
+function pickRole(r){ selectedRole = r; renderAuth(); }
+
+async function handleLogin(e){
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try{
+    const data = await api('/auth/login', { method:'POST', auth:false, body: { email: fd.get('email'), password: fd.get('password') } });
+    setSession(data, data.token);
+    toast('Welcome back, ' + data.name + '!');
+    setTimeout(()=> window.location.href = redirectForRole(data.role), 500);
+  }catch(err){ toast(err.message, 'error'); }
+}
+
+async function handleRegister(e){
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try{
+    const data = await api('/auth/register', { method:'POST', auth:false, body: {
+      name: fd.get('name'), email: fd.get('email'), password: fd.get('password'), role: selectedRole
+    }});
+    setSession(data, data.token);
+    toast('Account created! Welcome, ' + data.name + '.');
+    setTimeout(()=> window.location.href = redirectForRole(data.role), 500);
+  }catch(err){ toast(err.message, 'error'); }
+}
+
+renderAuth();
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freelancer Dashboard — FreelanceHub</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="dash-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="mb-1">Hey, <span id="userName" class="text-grad"></span> 🚀</h2>
+        <p class="text-secondary mb-0">Track your bids, active work and earnings.</p>
+      </div>
+      <a href="projects-browse.html" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i> Browse Projects</a>
+    </div>
+
+    <div class="row g-3 mb-4" id="kpiRow"></div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card-glass p-4">
+          <h6 class="fw-bold mb-3">Earnings Overview</h6>
+          <canvas id="earnChart" height="210"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card-glass p-4">
+          <h6 class="fw-bold mb-3">Bid Success Rate</h6>
+          <canvas id="bidChart" height="210"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+      <h5 class="fw-bold mb-0">Your Active Projects</h5>
+      <a href="projects-browse.html?mine=freelancer" class="small">View all →</a>
+    </div>
+    <div class="row g-3" id="activeProjects"></div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+const user = requireRole('freelancer');
+document.getElementById('userName').textContent = user.name.split(' ')[0];
+renderNavbar('dashboard-freelancer.html');
+renderSidebar('dashboard-freelancer.html');
+
+async function load(){
+  try{
+    const [stats, projects] = await Promise.all([
+      api('/dashboard/freelancer'),
+      api('/projects?mine=freelancer&status=in-progress')
+    ]);
+    renderKpis(stats);
+    renderCharts(stats);
+    renderProjects(projects);
+  }catch(e){ toast(e.message, 'error'); }
+}
+
+function renderKpis(s){
+  const cards = [
+    { label:'Active Projects', value: s.activeProjects, icon:'fa-diagram-project', bg:'var(--gradient-1)' },
+    { label:'Completed', value: s.completedProjects, icon:'fa-circle-check', bg:'linear-gradient(135deg,#10b981,#059669)' },
+    { label:'Total Earned', value: fmtMoney(s.totalEarned), icon:'fa-sack-dollar', bg:'linear-gradient(135deg,#f59e0b,#d97706)' },
+    { label:'Pending in Escrow', value: fmtMoney(s.pendingEscrow), icon:'fa-hourglass-half', bg:'linear-gradient(135deg,#06b6d4,#0891b2)' },
+  ];
+  document.getElementById('kpiRow').innerHTML = cards.map(c => `
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card">
+        <div class="kpi-icon mb-2" style="background:${c.bg}"><i class="fa-solid ${c.icon}"></i></div>
+        <div class="kpi-value">${c.value}</div>
+        <div class="kpi-label">${c.label}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderCharts(s){
+  new Chart(document.getElementById('earnChart'), {
+    type: 'bar',
+    data: { labels: ['Earned', 'Pending Escrow'], datasets: [{ data: [s.totalEarned, s.pendingEscrow], backgroundColor: ['#10b981','#f59e0b'], borderRadius: 8 }] },
+    options: { plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } }
+  });
+  const rejected = Math.max(s.totalBids - s.acceptedBids, 0);
+  new Chart(document.getElementById('bidChart'), {
+    type: 'doughnut',
+    data: { labels: ['Accepted', 'Pending / Other'], datasets: [{ data: [s.acceptedBids, rejected], backgroundColor: ['#4f46e5','#e2e8f0'] }] },
+    options: { plugins: { legend: { position:'bottom' } } }
+  });
+}
+
+function renderProjects(list){
+  const el = document.getElementById('activeProjects');
+  if(list.length === 0){
+    el.innerHTML = `<div class="col-12"><div class="empty-state"><i class="fa-solid fa-briefcase fs-1 mb-3"></i><p>No active projects yet. <a href="projects-browse.html">Find work to bid on</a></p></div></div>`;
+    return;
+  }
+  el.innerHTML = list.map(p => `
+    <div class="col-md-6 col-lg-4">
+      <a href="project-details.html?id=${p._id}" class="text-decoration-none text-dark">
+        <div class="card-glass project-card">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="category-chip">${escapeHtml(p.category)}</span>
+            ${statusBadge(p.status)}
+          </div>
+          <h6 class="fw-bold mb-2">${escapeHtml(p.title)}</h6>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="avatar-circle avatar-sm">${initials(p.client?.name)}</span>
+            <span class="small text-secondary">${escapeHtml(p.client?.name || '')}</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-auto">
+            <span class="fw-bold text-primary">${fmtMoney(p.budgetMin)}–${fmtMoney(p.budgetMax)}</span>
+            <span class="text-secondary small">Due ${fmtDate(p.deadline)}</span>
+          </div>
+        </div>
+      </a>
+    </div>`).join('');
+}
+
+load();
+</script>
+</body>
+</html>

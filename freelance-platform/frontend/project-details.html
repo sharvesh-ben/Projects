@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Details — FreelanceHub</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="dash-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <div id="content"><div class="text-center py-5"><div class="spinner-border spinner-brand"></div></div></div>
+  </main>
+</div>
+
+<!-- Bid Modal -->
+<div class="modal fade" id="bidModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Submit a Proposal</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="bidForm">
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label small fw-semibold">Your Bid Amount ($)</label><input type="number" min="1" class="form-control" name="amount" required></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Estimated Duration (days)</label><input type="number" min="1" class="form-control" name="durationDays" required></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Cover Letter</label><textarea class="form-control" name="coverLetter" rows="4" required placeholder="Explain why you're a great fit..."></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary w-100" type="submit">Submit Proposal</button></div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Milestone Create Modal -->
+<div class="modal fade" id="milestoneModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Fund a New Milestone</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="milestoneForm">
+      <div class="modal-body">
+        <div class="alert alert-light border small"><i class="fa-solid fa-lock text-warning me-1"></i>The amount is held in escrow immediately and only released once you approve the deliverable.</div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Milestone Title</label><input class="form-control" name="title" required placeholder="e.g. Homepage & Product Listing"></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Description</label><textarea class="form-control" name="description" rows="3"></textarea></div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small fw-semibold">Amount ($)</label><input type="number" min="1" class="form-control" name="amount" required></div>
+          <div class="col-6"><label class="form-label small fw-semibold">Due Date</label><input type="date" class="form-control" name="dueDate"></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-lock me-1"></i> Fund Milestone</button></div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Submit Deliverable Modal -->
+<div class="modal fade" id="submitModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Submit Deliverable</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="submitForm">
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label small fw-semibold">Deliverable Link</label><input class="form-control" name="deliverableUrl" placeholder="https://github.com/... or Google Drive link" required></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Note to client</label><textarea class="form-control" name="deliverableNote" rows="3" placeholder="Summarize what you delivered..."></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-upload me-1"></i> Submit for Approval</button></div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Leave a Review</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form id="reviewForm">
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label small fw-semibold">Rating</label>
+          <select class="form-select" name="rating" required>
+            <option value="5">★★★★★ Excellent</option><option value="4">★★★★☆ Good</option>
+            <option value="3">★★★☆☆ Average</option><option value="2">★★☆☆☆ Below Average</option><option value="1">★☆☆☆☆ Poor</option>
+          </select></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Comment</label><textarea class="form-control" name="comment" rows="3"></textarea></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary w-100" type="submit">Submit Review</button></div>
+    </form>
+  </div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+const user = requireAuth();
+renderNavbar('');
+renderSidebar('');
+
+const projectId = new URLSearchParams(window.location.search).get('id');
+let state = null;
+
+async function load(){
+  try{
+    state = await api('/projects/' + projectId);
+    render();
+  }catch(e){ toast(e.message, 'error'); }
+}
+
+function isClient(){ return String(state.project.client._id) === String(user._id); }
+function isAssignedFreelancer(){ return state.project.freelancer && String(state.project.freelancer._id) === String(user._id); }
+
+function render(){
+  const { project, bids, milestones } = state;
+  const paidTotal = milestones.filter(m=>m.status==='paid').reduce((s,m)=>s+m.amount,0);
+  const heldTotal = milestones.filter(m=>m.status!=='paid').reduce((s,m)=>s+m.amount,0);
+
+  document.getElementById('content').innerHTML = `
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="category-chip">${escapeHtml(project.category)}</span>
+          ${statusBadge(project.status)}
+        </div>
+        <h2 class="mb-1">${escapeHtml(project.title)}</h2>
+        <div class="text-secondary small">Posted ${timeAgo(project.createdAt)} · Deadline ${fmtDate(project.deadline)}</div>
+      </div>
+      <div class="text-end">
+        <div class="fs-4 fw-bold text-primary">${fmtMoney(project.budgetMin)} – ${fmtMoney(project.budgetMax)}</div>
+        <div class="text-secondary small">Budget range</div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="card-glass p-4 mb-4">
+          <h6 class="fw-bold mb-2">Description</h6>
+          <p class="mb-3">${escapeHtml(project.description)}</p>
+          <div>${(project.skillsRequired||[]).map(s=>`<span class="skill-tag">${escapeHtml(s)}</span>`).join('')}</div>
+        </div>
+
+        ${renderMilestonesSection(project, milestones)}
+        ${renderBidsSection(project, bids)}
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card-glass p-4 mb-3">
+          <h6 class="fw-bold mb-3">Client</h6>
+          ${personCard(project.client)}
+        </div>
+        ${project.freelancer ? `<div class="card-glass p-4 mb-3"><h6 class="fw-bold mb-3">Assigned Freelancer</h6>${personCard(project.freelancer)}</div>` : ''}
+        <div class="card-glass p-4 mb-3">
+          <h6 class="fw-bold mb-3"><i class="fa-solid fa-shield-halved text-primary me-1"></i>Escrow Summary</h6>
+          <div class="d-flex justify-content-between small mb-2"><span class="text-secondary">Held</span><span class="fw-bold">${fmtMoney(heldTotal)}</span></div>
+          <div class="d-flex justify-content-between small mb-3"><span class="text-secondary">Released</span><span class="fw-bold text-success">${fmtMoney(paidTotal)}</span></div>
+          <div class="progress"><div class="progress-bar" style="width:${(heldTotal+paidTotal)>0 ? (paidTotal/(heldTotal+paidTotal)*100) : 0}%"></div></div>
+        </div>
+        ${actionPanel(project)}
+      </div>
+    </div>
+  `;
+  attachHandlers(project);
+}
+
+function personCard(p){
+  return `<div class="d-flex align-items-center gap-3">
+    <span class="avatar-circle">${initials(p.name)}</span>
+    <div>
+      <a href="messages.html?with=${p._id}" class="fw-semibold text-dark d-block">${escapeHtml(p.name)}</a>
+      <div class="small text-secondary"><i class="fa-solid fa-star text-warning"></i> ${p.ratingAvg || 0} (${p.ratingCount || 0} reviews)</div>
+    </div>
+  </div>`;
+}
+
+function renderMilestonesSection(project, milestones){
+  let html = `<div class="card-glass p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0"><i class="fa-solid fa-flag-checkered text-primary me-1"></i> Milestones</h6>
+      ${isClient() && project.status === 'in-progress' ? `<button class="btn btn-soft btn-sm" data-bs-toggle="modal" data-bs-target="#milestoneModal"><i class="fa-solid fa-plus me-1"></i>Add Milestone</button>` : ''}
+    </div>`;
+
+  if(milestones.length === 0){
+    html += `<div class="empty-state py-3"><i class="fa-solid fa-flag fs-3 mb-2"></i><div class="small">No milestones created yet.</div></div>`;
+  } else {
+    html += milestones.map(m => {
+      const cls = m.status === 'paid' ? 'is-paid' : m.status === 'submitted' ? 'is-submitted' : m.status === 'rejected' ? 'is-rejected' : '';
+      return `<div class="milestone-item ${cls}">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="fw-semibold">${escapeHtml(m.title)} ${statusBadge(m.status)}</div>
+            <div class="text-secondary small mb-1">${escapeHtml(m.description||'')}</div>
+            <div class="small text-secondary">Due ${fmtDate(m.dueDate)} · <span class="fw-bold text-dark">${fmtMoney(m.amount)}</span></div>
+            ${m.deliverableUrl ? `<div class="small mt-1"><i class="fa-solid fa-link"></i> <a href="${escapeHtml(m.deliverableUrl)}" target="_blank">${escapeHtml(m.deliverableUrl)}</a></div>` : ''}
+            ${m.deliverableNote ? `<div class="small text-secondary mt-1">"${escapeHtml(m.deliverableNote)}"</div>` : ''}
+          </div>
+          <div class="d-flex flex-column gap-1" style="min-width:130px;">
+            ${isAssignedFreelancer() && ['pending','rejected'].includes(m.status) ? `<button class="btn btn-soft btn-sm" onclick="openSubmit('${m._id}')"><i class="fa-solid fa-upload me-1"></i>Submit</button>` : ''}
+            ${isClient() && m.status === 'submitted' ? `
+              <button class="btn btn-success btn-sm" onclick="approveMilestone('${m._id}')"><i class="fa-solid fa-check me-1"></i>Approve & Pay</button>
+              <button class="btn btn-outline-danger btn-sm" onclick="rejectMilestone('${m._id}')"><i class="fa-solid fa-rotate-left me-1"></i>Request Changes</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderBidsSection(project, bids){
+  if(project.status !== 'open' && bids.length === 0) return '';
+  let html = `<div class="card-glass p-4 mb-4">
+    <h6 class="fw-bold mb-3"><i class="fa-solid fa-file-contract text-primary me-1"></i> Proposals (${bids.length})</h6>`;
+  if(bids.length === 0){
+    html += `<div class="empty-state py-3"><i class="fa-solid fa-inbox fs-3 mb-2"></i><div class="small">No proposals yet.</div></div>`;
+  } else {
+    html += bids.map(b => `
+      <div class="d-flex justify-content-between align-items-start border-bottom py-3">
+        <div class="d-flex gap-3">
+          <span class="avatar-circle avatar-sm">${initials(b.freelancer.name)}</span>
+          <div>
+            <div class="fw-semibold">${escapeHtml(b.freelancer.name)} ${statusBadge(b.status)}</div>
+            <div class="small text-secondary mb-1"><i class="fa-solid fa-star text-warning"></i> ${b.freelancer.ratingAvg || 0} · ${b.durationDays} days</div>
+            <div class="small">${escapeHtml(b.coverLetter)}</div>
+          </div>
+        </div>
+        <div class="text-end" style="min-width:120px;">
+          <div class="fw-bold text-primary mb-2">${fmtMoney(b.amount)}</div>
+          ${isClient() && project.status === 'open' && b.status === 'pending' ? `
+            <button class="btn btn-success btn-sm w-100 mb-1" onclick="acceptBid('${b._id}')">Accept</button>
+            <button class="btn btn-outline-danger btn-sm w-100" onclick="rejectBid('${b._id}')">Decline</button>` : ''}
+        </div>
+      </div>`).join('');
+  }
+  html += `</div>`;
+  return html;
+}
+
+function actionPanel(project){
+  let html = '<div class="card-glass p-4">';
+  if(user.role === 'freelancer' && project.status === 'open' && !project.freelancer){
+    html += `<button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#bidModal"><i class="fa-solid fa-paper-plane me-1"></i>Submit a Proposal</button>`;
+  }
+  if(isClient() && project.status === 'in-progress'){
+    html += `<button class="btn btn-outline-primary w-100 mb-2" onclick="completeProject()"><i class="fa-solid fa-circle-check me-1"></i>Mark Project Completed</button>`;
+  }
+  if(isClient() && project.status === 'open'){
+    html += `<button class="btn btn-outline-danger w-100" onclick="cancelProject()"><i class="fa-solid fa-ban me-1"></i>Cancel Project</button>`;
+  }
+  if((isClient() || isAssignedFreelancer()) && ['in-progress','completed'].includes(project.status)){
+    html += `<button class="btn btn-outline-secondary w-100 mt-2" onclick="raiseDispute()"><i class="fa-solid fa-triangle-exclamation me-1"></i>Raise a Dispute</button>`;
+  }
+  if(project.status === 'completed' && (isClient() || isAssignedFreelancer())){
+    html += `<button class="btn btn-soft w-100 mt-2" data-bs-toggle="modal" data-bs-target="#reviewModal"><i class="fa-solid fa-star me-1"></i>Leave a Review</button>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function attachHandlers(project){
+  document.getElementById('bidForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try{
+      await api('/bids/project/' + projectId, { method:'POST', body:{ amount:Number(fd.get('amount')), durationDays:Number(fd.get('durationDays')), coverLetter: fd.get('coverLetter') } });
+      toast('Proposal submitted!'); bootstrap.Modal.getInstance(document.getElementById('bidModal')).hide(); load();
+    }catch(err){ toast(err.message, 'error'); }
+  };
+  document.getElementById('milestoneForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try{
+      await api('/milestones/project/' + projectId, { method:'POST', body:{ title:fd.get('title'), description:fd.get('description'), amount:Number(fd.get('amount')), dueDate: fd.get('dueDate') || undefined } });
+      toast('Milestone funded in escrow!'); bootstrap.Modal.getInstance(document.getElementById('milestoneModal')).hide(); e.target.reset(); load();
+    }catch(err){ toast(err.message, 'error'); }
+  };
+  document.getElementById('submitForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try{
+      await api('/milestones/' + window._submitMilestoneId + '/submit', { method:'PUT', body:{ deliverableUrl: fd.get('deliverableUrl'), deliverableNote: fd.get('deliverableNote') } });
+      toast('Deliverable submitted for approval!'); bootstrap.Modal.getInstance(document.getElementById('submitModal')).hide(); load();
+    }catch(err){ toast(err.message, 'error'); }
+  };
+  document.getElementById('reviewForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const to = isClient() ? project.freelancer._id : project.client._id;
+    try{
+      await api('/reviews/project/' + projectId, { method:'POST', body:{ to, rating:Number(fd.get('rating')), comment:fd.get('comment') } });
+      toast('Review submitted, thank you!'); bootstrap.Modal.getInstance(document.getElementById('reviewModal')).hide();
+    }catch(err){ toast(err.message, 'error'); }
+  };
+}
+
+function openSubmit(id){ window._submitMilestoneId = id; new bootstrap.Modal(document.getElementById('submitModal')).show(); }
+async function approveMilestone(id){
+  if(!confirm('Approve this deliverable and release payment to the freelancer?')) return;
+  try{ await api('/milestones/'+id+'/approve', { method:'PUT' }); toast('Milestone approved — payment released!'); load(); }
+  catch(e){ toast(e.message, 'error'); }
+}
+async function rejectMilestone(id){
+  const reason = prompt('What needs to change?') || '';
+  try{ await api('/milestones/'+id+'/reject', { method:'PUT', body:{ reason } }); toast('Sent back for revision.'); load(); }
+  catch(e){ toast(e.message, 'error'); }
+}
+async function acceptBid(id){
+  if(!confirm('Accept this proposal? This will assign the freelancer and reject other bids.')) return;
+  try{ await api('/bids/'+id+'/accept', { method:'PUT' }); toast('Proposal accepted!'); load(); }
+  catch(e){ toast(e.message, 'error'); }
+}
+async function rejectBid(id){
+  try{ await api('/bids/'+id+'/reject', { method:'PUT' }); toast('Proposal declined.'); load(); }
+  catch(e){ toast(e.message, 'error'); }
+}
+async function completeProject(){
+  try{ await api('/projects/'+projectId+'/complete', { method:'PUT' }); toast('Project marked completed!'); load(); }
+  catch(e){ toast(e.message, 'error'); }
+}
+async function cancelProject(){
+  if(!confirm('Cancel this project?')) return;
+  try{ await api('/projects/'+projectId+'/cancel', { method:'PUT' }); toast('Project cancelled.'); load(); }
+  catch(e){ toast(e.message, 'error'); }
+}
+async function raiseDispute(){
+  const reason = prompt('Describe the issue for the admin team:');
+  if(!reason) return;
+  try{ await api('/disputes/project/'+projectId, { method:'POST', body:{ reason } }); toast('Dispute raised. Admin will review.'); load(); }
+  catch(e){ toast(e.message, 'error'); }
+}
+
+load();
+</script>
+</body>
+</html>

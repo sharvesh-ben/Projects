@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — FreelanceHub</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="dash-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <h2 class="mb-1">Platform Overview</h2>
+    <p class="text-secondary mb-4">Monitor growth, completion rates and payment disbursement across FreelanceHub.</p>
+
+    <div class="row g-3 mb-4" id="kpiRow"></div>
+
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="card-glass p-4">
+          <h6 class="fw-bold mb-3">Project Completion Rate</h6>
+          <canvas id="completionChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="card-glass p-4">
+          <h6 class="fw-bold mb-3">Escrow: Held vs Disbursed</h6>
+          <canvas id="disbursementChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-12">
+        <div class="card-glass p-4">
+          <h6 class="fw-bold mb-3">Top Performing Freelancers</h6>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead class="text-secondary small text-uppercase"><tr><th>Freelancer</th><th>Total Earned</th><th>Rating</th></tr></thead>
+              <tbody id="topFreelancers"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+requireRole('admin');
+renderNavbar('dashboard-admin.html');
+renderSidebar('dashboard-admin.html');
+
+async function load(){
+  try{
+    const s = await api('/dashboard/admin');
+    renderKpis(s);
+    renderCharts(s);
+    renderTop(s.topFreelancers);
+  }catch(e){ toast(e.message, 'error'); }
+}
+
+function renderKpis(s){
+  const cards = [
+    { label:'Total Users', value: s.totalUsers, icon:'fa-users', bg:'var(--gradient-1)' },
+    { label:'Clients / Freelancers', value: `${s.totalClients} / ${s.totalFreelancers}`, icon:'fa-people-arrows', bg:'linear-gradient(135deg,#06b6d4,#0891b2)' },
+    { label:'Completion Rate', value: s.completionRate + '%', icon:'fa-flag-checkered', bg:'linear-gradient(135deg,#10b981,#059669)' },
+    { label:'Total Disbursed', value: fmtMoney(s.totalDisbursed), icon:'fa-money-bill-transfer', bg:'linear-gradient(135deg,#f59e0b,#d97706)' },
+  ];
+  document.getElementById('kpiRow').innerHTML = cards.map(c => `
+    <div class="col-6 col-lg-3">
+      <div class="kpi-card">
+        <div class="kpi-icon mb-2" style="background:${c.bg}"><i class="fa-solid ${c.icon}"></i></div>
+        <div class="kpi-value">${c.value}</div>
+        <div class="kpi-label">${c.label}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderCharts(s){
+  new Chart(document.getElementById('completionChart'), {
+    type: 'doughnut',
+    data: { labels: Object.keys(s.statusCounts), datasets: [{ data: Object.values(s.statusCounts), backgroundColor: ['#10b981','#4f46e5','#06b6d4','#ef4444','#94a3b8'] }] },
+    options: { plugins:{ legend:{ position:'bottom' } } }
+  });
+  new Chart(document.getElementById('disbursementChart'), {
+    type: 'bar',
+    data: { labels: ['Held in Escrow','Disbursed to Freelancers'], datasets: [{ data:[s.totalEscrowHeld, s.totalDisbursed], backgroundColor:['#f59e0b','#10b981'], borderRadius:8 }] },
+    options: { plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } }
+  });
+}
+
+function renderTop(list){
+  const el = document.getElementById('topFreelancers');
+  if(!list || list.length === 0){ el.innerHTML = `<tr><td colspan="3" class="text-secondary text-center py-4">No data yet</td></tr>`; return; }
+  el.innerHTML = list.map(f => `
+    <tr>
+      <td class="d-flex align-items-center gap-2"><span class="avatar-circle avatar-sm">${initials(f.name)}</span> ${escapeHtml(f.name)}</td>
+      <td class="fw-bold text-success">${fmtMoney(f.totalEarned)}</td>
+      <td><i class="fa-solid fa-star text-warning"></i> ${f.ratingAvg?.toFixed ? f.ratingAvg.toFixed(1) : f.ratingAvg || '—'}</td>
+    </tr>`).join('');
+}
+
+load();
+</script>
+</body>
+</html>

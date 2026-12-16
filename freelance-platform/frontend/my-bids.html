@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Bids — FreelanceHub</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="dash-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <h2 class="mb-4">My Bids</h2>
+    <div class="card-glass p-3">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="text-secondary small text-uppercase"><tr><th>Project</th><th>My Bid</th><th>Duration</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+          <tbody id="bidsTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+requireRole('freelancer');
+renderNavbar('my-bids.html');
+renderSidebar('my-bids.html');
+
+async function load(){
+  try{
+    const bids = await api('/bids/mine');
+    const el = document.getElementById('bidsTable');
+    if(bids.length === 0){
+      el.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-secondary">No bids yet. <a href="projects-browse.html">Browse open projects →</a></td></tr>`; return;
+    }
+    el.innerHTML = bids.map(b => `
+      <tr>
+        <td><a href="project-details.html?id=${b.project._id}" class="fw-semibold text-dark">${escapeHtml(b.project.title)}</a></td>
+        <td class="fw-bold text-primary">${fmtMoney(b.amount)}</td>
+        <td>${b.durationDays} days</td>
+        <td>${statusBadge(b.status)}</td>
+        <td class="text-secondary small">${timeAgo(b.createdAt)}</td>
+        <td><a href="project-details.html?id=${b.project._id}" class="btn btn-soft btn-sm">View</a></td>
+      </tr>`).join('');
+  }catch(e){ toast(e.message, 'error'); }
+}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Post a Project — FreelanceHub</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="dash-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <div class="mx-auto" style="max-width:720px;">
+      <h2 class="mb-1">Post a New Project</h2>
+      <p class="text-secondary mb-4">Describe what you need — freelancers will start submitting proposals right away.</p>
+
+      <div class="card-glass p-4 p-md-5">
+        <form id="projectForm">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Project Title</label>
+            <input class="form-control" name="title" required placeholder="e.g. Build a responsive e-commerce website">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Description</label>
+            <textarea class="form-control" name="description" rows="5" required placeholder="Describe the scope, goals, and any technical requirements..."></textarea>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Category</label>
+              <select class="form-select" name="category" required>
+                <option value="">Select category</option>
+                <option>Web Development</option>
+                <option>Mobile App Development</option>
+                <option>UI/UX Design</option>
+                <option>Content Writing</option>
+                <option>Digital Marketing</option>
+                <option>Data & Analytics</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Deadline</label>
+              <input type="date" class="form-control" name="deadline">
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Budget Min ($)</label>
+              <input type="number" min="1" class="form-control" name="budgetMin" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Budget Max ($)</label>
+              <input type="number" min="1" class="form-control" name="budgetMax" required>
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold small">Skills Required <span class="text-secondary fw-normal">(comma separated)</span></label>
+            <input class="form-control" name="skillsRequired" placeholder="React, Node.js, MongoDB">
+          </div>
+          <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-paper-plane me-2"></i>Post Project</button>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+requireRole('client');
+renderNavbar('post-project.html');
+renderSidebar('post-project.html');
+
+document.getElementById('projectForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const body = {
+    title: fd.get('title'), description: fd.get('description'), category: fd.get('category'),
+    budgetMin: Number(fd.get('budgetMin')), budgetMax: Number(fd.get('budgetMax')),
+    deadline: fd.get('deadline') || undefined,
+    skillsRequired: fd.get('skillsRequired').split(',').map(s=>s.trim()).filter(Boolean)
+  };
+  if(body.budgetMax < body.budgetMin){ toast('Max budget must be greater than min budget', 'error'); return; }
+  try{
+    const project = await api('/projects', { method:'POST', body });
+    toast('Project posted successfully!');
+    setTimeout(()=> window.location.href = 'project-details.html?id=' + project._id, 500);
+  }catch(err){ toast(err.message, 'error'); }
+});
+</script>
+</body>
+</html>

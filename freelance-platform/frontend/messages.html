@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Messages — FreelanceHub</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="dash-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <h2 class="mb-4">Messages</h2>
+    <div class="chat-shell">
+      <div class="thread-list" id="threadList"></div>
+      <div class="chat-window">
+        <div id="chatHeader" class="p-3 border-bottom d-none">
+          <div class="d-flex align-items-center gap-2">
+            <span class="avatar-circle avatar-sm" id="chatAvatar"></span>
+            <span class="fw-semibold" id="chatName"></span>
+          </div>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="empty-state py-5"><i class="fa-solid fa-comments fs-1 mb-3"></i><p>Select a conversation to start messaging.</p></div>
+        </div>
+        <form id="chatForm" class="p-3 border-top d-none">
+          <div class="input-group">
+            <input class="form-control" id="chatInput" placeholder="Type a message..." autocomplete="off" required>
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane"></i></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+const user = requireAuth();
+renderNavbar('messages.html');
+renderSidebar('messages.html');
+
+let currentContact = null;
+const params = new URLSearchParams(window.location.search);
+const withId = params.get('with');
+
+async function loadThreads(){
+  try{
+    let threads = await api('/messages/threads');
+    if(withId && !threads.find(t => String(t.user._id) === withId)){
+      const { user: contact } = await api('/users/' + withId);
+      threads = [{ user: contact, lastMessage: '', lastAt: new Date(), unread:false }, ...threads];
+    }
+    renderThreads(threads);
+    if(withId){
+      const t = threads.find(t => String(t.user._id) === withId);
+      if(t) openThread(t.user);
+    } else if(threads.length){
+      openThread(threads[0].user);
+    }
+  }catch(e){ toast(e.message, 'error'); }
+}
+
+function renderThreads(threads){
+  const el = document.getElementById('threadList');
+  if(threads.length === 0){ el.innerHTML = `<div class="empty-state py-4"><i class="fa-solid fa-address-book fs-3 mb-2"></i><div class="small">No conversations yet</div></div>`; return; }
+  el.innerHTML = threads.map(t => `
+    <div class="thread-item ${currentContact && currentContact._id===t.user._id ? 'active':''}" onclick='openThreadFromJson(${JSON.stringify(t.user).replace(/'/g,"&#39;")})'>
+      <div class="d-flex align-items-center gap-2">
+        <span class="avatar-circle avatar-sm">${initials(t.user.name)}</span>
+        <div class="flex-grow-1 overflow-hidden">
+          <div class="d-flex justify-content-between">
+            <span class="fw-semibold small">${escapeHtml(t.user.name)}</span>
+            ${t.unread ? '<span class="notif-dot" style="position:static;"></span>' : ''}
+          </div>
+          <div class="text-secondary small text-truncate">${escapeHtml(t.lastMessage || 'Say hello 👋')}</div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function openThreadFromJson(u){ openThread(u); }
+
+async function openThread(contact){
+  currentContact = contact;
+  document.getElementById('chatHeader').classList.remove('d-none');
+  document.getElementById('chatForm').classList.remove('d-none');
+  document.getElementById('chatAvatar').textContent = initials(contact.name);
+  document.getElementById('chatName').textContent = contact.name;
+  await loadMessages();
+}
+
+async function loadMessages(){
+  if(!currentContact) return;
+  try{
+    const msgs = await api('/messages/' + currentContact._id);
+    const el = document.getElementById('chatMessages');
+    if(msgs.length === 0){
+      el.innerHTML = `<div class="empty-state py-5"><i class="fa-solid fa-hand-wave fs-1 mb-3"></i><p>Say hello to ${escapeHtml(currentContact.name)}!</p></div>`;
+    } else {
+      el.innerHTML = msgs.map(m => `<div class="msg-bubble ${String(m.sender)===String(user._id) ? 'msg-mine':'msg-theirs'}">${escapeHtml(m.text)}</div>`).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+  }catch(e){ toast(e.message, 'error'); }
+}
+
+document.getElementById('chatForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = document.getElementById('chatInput');
+  if(!input.value.trim()) return;
+  try{
+    await api('/messages', { method:'POST', body:{ receiver: currentContact._id, text: input.value.trim() } });
+    input.value = '';
+    loadMessages();
+    loadThreads();
+  }catch(e){ toast(e.message, 'error'); }
+});
+
+loadThreads();
+setInterval(() => { if(currentContact) loadMessages(); }, 5000);
+</script>
+</body>
+</html>

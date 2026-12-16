@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disputes — FreelanceHub Admin</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="dash-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <h2 class="mb-4">Dispute Resolution</h2>
+    <div class="row g-3" id="disputeList"></div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+requireRole('admin');
+renderNavbar('admin-disputes.html');
+renderSidebar('admin-disputes.html');
+
+async function load(){
+  try{
+    const disputes = await api('/disputes');
+    const el = document.getElementById('disputeList');
+    if(disputes.length === 0){
+      el.innerHTML = `<div class="col-12"><div class="empty-state"><i class="fa-solid fa-gavel fs-1 mb-3"></i><p>No disputes raised. All quiet!</p></div></div>`; return;
+    }
+    el.innerHTML = disputes.map(d => `
+      <div class="col-12">
+        <div class="card-glass p-4">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+              <div class="fw-bold mb-1"><a href="project-details.html?id=${d.project._id}">${escapeHtml(d.project.title)}</a></div>
+              <div class="small text-secondary mb-2">Raised by ${escapeHtml(d.raisedBy.name)} (${d.raisedBy.role}) · ${timeAgo(d.createdAt)}</div>
+              <div class="small">"${escapeHtml(d.reason)}"</div>
+              ${d.adminNote ? `<div class="small text-success mt-2"><i class="fa-solid fa-check-circle"></i> Admin note: ${escapeHtml(d.adminNote)}</div>` : ''}
+            </div>
+            <div class="text-end">
+              <div class="mb-2">${d.status === 'open' ? '<span class="badge-status badge-disputed">Open</span>' : '<span class="badge-status badge-approved">Resolved</span>'}</div>
+              ${d.status === 'open' ? `
+                <button class="btn btn-sm btn-success mb-1" onclick="resolve('${d._id}','resolved-client')">Favor Client</button>
+                <button class="btn btn-sm btn-outline-primary" onclick="resolve('${d._id}','resolved-freelancer')">Favor Freelancer</button>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>`).join('');
+  }catch(e){ toast(e.message, 'error'); }
+}
+async function resolve(id, resolution){
+  const adminNote = prompt('Add a note explaining the resolution:') || '';
+  try{ await api('/disputes/'+id+'/resolve', { method:'PUT', body:{ resolution, adminNote } }); toast('Dispute resolved.'); load(); }
+  catch(e){ toast(e.message, 'error'); }
+}
+load();
+</script>
+</body>
+</html>

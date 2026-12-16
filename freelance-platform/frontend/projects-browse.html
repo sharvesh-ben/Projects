@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browse Projects — FreelanceHub</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="dash-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+      <h2 class="mb-0" id="pageTitle">Browse Projects</h2>
+      <div class="d-flex gap-2 flex-wrap">
+        <input id="searchInput" class="form-control" style="width:220px" placeholder="Search projects...">
+        <select id="categoryFilter" class="form-select" style="width:190px">
+          <option value="">All Categories</option>
+          <option>Web Development</option>
+          <option>Mobile App Development</option>
+          <option>UI/UX Design</option>
+          <option>Content Writing</option>
+          <option>Digital Marketing</option>
+          <option>Data & Analytics</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="row g-3" id="projectList"></div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+const user = requireAuth();
+renderNavbar('projects-browse.html');
+renderSidebar('projects-browse.html');
+
+const params = new URLSearchParams(window.location.search);
+const mineParam = params.get('mine');
+if(mineParam){ document.getElementById('pageTitle').textContent = 'My Projects'; }
+
+async function load(){
+  try{
+    let query = '';
+    if(mineParam) query = `?mine=${mineParam}`;
+    const search = document.getElementById('searchInput').value.trim();
+    const category = document.getElementById('categoryFilter').value;
+    const qp = new URLSearchParams(query.replace('?',''));
+    if(search) qp.set('search', search);
+    if(category) qp.set('category', category);
+    const projects = await api('/projects?' + qp.toString());
+    render(projects);
+  }catch(e){ toast(e.message, 'error'); }
+}
+
+function render(list){
+  const el = document.getElementById('projectList');
+  if(list.length === 0){
+    el.innerHTML = `<div class="col-12"><div class="empty-state"><i class="fa-solid fa-inbox fs-1 mb-3"></i><p>No projects found.</p></div></div>`;
+    return;
+  }
+  el.innerHTML = list.map(p => `
+    <div class="col-md-6 col-lg-4">
+      <a href="project-details.html?id=${p._id}" class="text-decoration-none text-dark">
+        <div class="card-glass project-card">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="category-chip">${escapeHtml(p.category)}</span>
+            ${statusBadge(p.status)}
+          </div>
+          <h6 class="fw-bold mb-2">${escapeHtml(p.title)}</h6>
+          <p class="text-secondary small mb-2" style="min-height:40px;">${escapeHtml(p.description).slice(0,90)}${p.description.length>90?'...':''}</p>
+          <div class="mb-3">${(p.skillsRequired||[]).slice(0,4).map(s=>`<span class="skill-tag">${escapeHtml(s)}</span>`).join('')}</div>
+          <div class="d-flex justify-content-between align-items-center mt-auto">
+            <span class="fw-bold text-primary">${fmtMoney(p.budgetMin)}–${fmtMoney(p.budgetMax)}</span>
+            <span class="text-secondary small">${timeAgo(p.createdAt)}</span>
+          </div>
+        </div>
+      </a>
+    </div>`).join('');
+}
+
+document.getElementById('searchInput').addEventListener('input', debounce(load, 350));
+document.getElementById('categoryFilter').addEventListener('change', load);
+function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(()=>fn(...a), ms); }; }
+
+load();
+</script>
+</body>
+</html>

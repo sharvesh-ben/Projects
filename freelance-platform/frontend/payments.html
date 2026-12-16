@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payments — FreelanceHub</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="dash-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content">
+    <h2 class="mb-1" id="pageTitle">Payments</h2>
+    <p class="text-secondary mb-4">Every transaction is tied to a milestone and tracked through the escrow lifecycle.</p>
+    <div class="card-glass p-3">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="text-secondary small text-uppercase"><tr><th>Transaction ID</th><th>Project</th><th>Milestone</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody id="paymentsTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script>
+const user = requireAuth();
+renderNavbar('payments.html');
+renderSidebar('payments.html');
+document.getElementById('pageTitle').textContent = user.role === 'freelancer' ? 'My Earnings' : 'Payments';
+
+async function load(){
+  try{
+    const payments = await api('/payments/mine');
+    const el = document.getElementById('paymentsTable');
+    if(payments.length === 0){ el.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-secondary">No transactions yet.</td></tr>`; return; }
+    el.innerHTML = payments.map(p => `
+      <tr>
+        <td><code class="small">${p.transactionId}</code></td>
+        <td>${escapeHtml(p.project?.title || '—')}</td>
+        <td>${escapeHtml(p.milestone?.title || '—')}</td>
+        <td class="fw-bold">${fmtMoney(p.amount)}</td>
+        <td><span class="badge-status badge-${p.status}">${p.status}</span></td>
+        <td class="text-secondary small">${fmtDate(p.heldAt)}</td>
+      </tr>`).join('');
+  }catch(e){ toast(e.message, 'error'); }
+}
+load();
+</script>
+</body>
+</html>
